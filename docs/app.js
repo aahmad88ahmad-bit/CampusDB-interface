@@ -1,4 +1,4 @@
-import {demoRecords, referenceLabel, saveRecord, searchRecords, tables} from "./data.js";
+import {demoRecords, referenceLabel, restoreRecords, saveRecord, searchRecords, tables} from "./data.js";
 
 const storageKey = "campusdb.web-demo.v1";
 const byId = id => document.getElementById(id);
@@ -16,10 +16,7 @@ let storageAvailable = true;
 function storedRecords(fallback) {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      const data = JSON.parse(saved);
-      if (data && Object.keys(fallback).every(key => Array.isArray(data[key]))) return data;
-    }
+    if (saved) return restoreRecords(JSON.parse(saved), fallback);
   } catch {
     storageAvailable = false;
   }
@@ -98,7 +95,7 @@ function inputFor(field, record, locked) {
   const value = record?.[field.name] ?? "";
   if (field.kind === "choice" || field.kind === "ref") {
     input = element("select");
-    const blank = element("option", "Choose " + field.label.toLowerCase());
+    const blank = element("option", field.optional ? "(None)" : "Choose " + field.label.toLowerCase());
     blank.value = "";
     input.append(blank);
     if (field.kind === "choice") {

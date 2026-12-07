@@ -62,7 +62,7 @@ def identifier(name):
 
 
 def records(table, search="", page=0):
-    columns = [identifier(field.name) for field in table.fields]
+    columns = [identifier(field.name) for field in table.visible_fields]
     sql = f"SELECT {', '.join(columns)} FROM {identifier(table.name)}"
     params = []
     if search:

@@ -1,6 +1,8 @@
 """The tables and constraints documented in CampusDB Final Report, section 4.1."""
 
+import hashlib
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import date, time, timedelta
 from decimal import Decimal
@@ -27,12 +29,18 @@ class Table:
     def key(self):
         return self.fields[0].name
 
+    @property
+    def visible_fields(self):
+        return tuple(field for field in self.fields if field.kind != "password")
+
 
 DEPARTMENT_ID = Field("department_id", "Department ID")
 STUDENT_ID = Field("student_id", "Student ID")
 COURSE_ID = Field("course_id", "Course ID")
 SECTION_ID = Field("section_id", "Section ID")
 INSTRUCTOR_ID = Field("instructor_id", "Instructor ID")
+SEMESTER_ID = Field("semester_id", "Semester ID")
+CLASSROOM_ID = Field("classroom_id", "Classroom ID")
 FIRST_NAME = Field("first_name", "First name", "text", 60, width=145)
 LAST_NAME = Field("last_name", "Last name", "text", 60, width=145)
 EMAIL = Field("email", "Email", "email", 254, width=235)
@@ -56,9 +64,18 @@ TABLES = (
         Field("course_name", "Course name", "text", 150, width=250),
         Field("credits", "Credits", width=85), DEPARTMENT_ID,
     )),
+    Table("Semester", "Semesters", (
+        SEMESTER_ID, Field("semester_name", "Semester name", "text", 20, width=155),
+        Field("academic_year", "Academic year", "text", 9),
+        Field("start_date", "Start date", "date"), Field("end_date", "End date", "date"),
+    )),
+    Table("Classroom", "Classrooms", (
+        CLASSROOM_ID, Field("building_name", "Building name", "text", 100, width=200),
+        Field("room_number", "Room number", "text", 20), Field("capacity", "Capacity"),
+    )),
     Table("Section", "Sections", (
         SECTION_ID, Field("section_number", "Section number"), COURSE_ID, INSTRUCTOR_ID,
-        Field("semester_id", "Semester ID"), Field("classroom_id", "Classroom ID"),
+        SEMESTER_ID, CLASSROOM_ID,
         Field("meeting_day", "Meeting day", "choice", choices=("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")),
         Field("start_time", "Start time", "time", width=100),
         Field("end_time", "End time", "time", width=100),
@@ -70,9 +87,16 @@ TABLES = (
         Field("status", "Status", "choice", choices=("Active", "Dropped", "Completed")),
         Field("final_grade", "Final grade", "grade", optional=True, width=105),
     )),
+    Table("UserAccount", "User Accounts", (
+        Field("account_id", "Account ID"),
+        Field("username", "Username", "text", 60, width=175),
+        Field("role", "Role", "choice", choices=("Student", "Instructor", "Administrator"), width=150),
+        Field("student_id", "Student ID", optional=True),
+        Field("instructor_id", "Instructor ID", optional=True),
+        Field("password_hash", "Password", "password"),
+    )),
 )
 
-# Existing records from Semester and Classroom are used only for section lookups.
 REFERENCES = {
     "department_id": ("Department", ("department_name",)),
     "student_id": ("Student", ("first_name", "last_name")),
@@ -85,6 +109,14 @@ REFERENCES = {
 
 
 def parse_value(field, text):
+    if field.kind == "password":
+        if not text.strip() or len(text) > 256:
+            raise ValueError("Enter a password from 1 to 256 characters.")
+        salt = secrets.token_bytes(16)
+        iterations = 600_000
+        digest = hashlib.pbkdf2_hmac("sha256", text.encode(), salt, iterations)
+        return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+
     value = text.strip()
     if not value:
         if field.optional:
@@ -100,7 +132,7 @@ def parse_value(field, text):
                 raise ValueError(f"{field.label} must be a 32-bit whole number.")
             if field.name == "enrollment_year" and not 1900 <= number <= 9999:
                 raise ValueError("Enrollment year must be between 1900 and 9999.")
-            if field.name in {"credits", "section_number", "max_capacity"} and number < 1:
+            if field.name in {"credits", "section_number", "max_capacity", "capacity"} and number < 1:
                 raise ValueError(f"{field.label} must be greater than zero.")
             return number
 
@@ -141,6 +173,8 @@ def parse_value(field, text):
 
 
 def validate_record(table, record):
+    if table.name == "Semester" and record["end_date"] <= record["start_date"]:
+        raise ValueError("End date must be later than start date.")
     if table.name == "Section" and record["end_time"] <= record["start_time"]:
         raise ValueError("End time must be later than start time.")
     if table.name == "Enrollment":
@@ -150,6 +184,15 @@ def validate_record(table, record):
             raise ValueError("Enter a final grade for a completed enrollment.")
         if has_grade and not completed:
             raise ValueError("Clear the final grade for an active or dropped enrollment.")
+    if table.name == "UserAccount":
+        has_student = record["student_id"] is not None
+        has_instructor = record["instructor_id"] is not None
+        if record["role"] == "Student" and (not has_student or has_instructor):
+            raise ValueError("A student account must link to a student only.")
+        if record["role"] == "Instructor" and (not has_instructor or has_student):
+            raise ValueError("An instructor account must link to an instructor only.")
+        if record["role"] == "Administrator" and (has_student or has_instructor):
+            raise ValueError("Clear both linked IDs for an administrator account.")
 
 
 def display_value(value):

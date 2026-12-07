@@ -141,8 +141,8 @@ class CampusApp:
             button.configure(style="Selected.Nav.TButton" if name == table.name else "Nav.TButton")
         self.render_rows([], False)
         self.page_info.set("No records loaded")
-        self.tree.configure(columns=[field.name for field in table.fields])
-        for field in table.fields:
+        self.tree.configure(columns=[field.name for field in table.visible_fields])
+        for field in table.visible_fields:
             self.tree.heading(field.name, text=field.label, anchor="w")
             self.tree.column(field.name, width=field.width, minwidth=field.width, anchor="w")
         if load:
@@ -154,7 +154,7 @@ class CampusApp:
         for index, row in enumerate(rows):
             row_id = str(row[self.table.key])
             self.rows[row_id] = row
-            values = [display_value(row[field.name]) for field in self.table.fields]
+            values = [display_value(row[field.name]) for field in self.table.visible_fields]
             tags = ("alternate",) if index % 2 else ()
             self.tree.insert("", "end", iid=row_id, values=values, tags=tags)
         self.tree.yview_moveto(0)
@@ -231,7 +231,8 @@ class RecordForm:
         self.window.configure(background=BACKGROUND)
         self.window.transient(parent)
         self.window.resizable(False, False)
-        title = f"Add {table.name.lower()}" if record is None else f"Edit {table.name.lower()} #{record[table.key]}"
+        name = "user account" if table.name == "UserAccount" else table.name.lower()
+        title = f"Add {name}" if record is None else f"Edit {name} #{record[table.key]}"
         self.window.title(title)
 
         panel = ttk.Frame(self.window, padding=(22, 18))
@@ -244,11 +245,12 @@ class RecordForm:
         first_input = None
         for row_index, field in enumerate(table.fields, start=2):
             locked = record is not None and field.name == table.key
-            label = field.label if field.optional or locked else f"{field.label} *"
+            optional = field.optional or locked or (field.kind == "password" and record is not None)
+            label = field.label if optional else f"{field.label} *"
             if field.kind in {"date", "time"}:
                 label += " (YYYY-MM-DD)" if field.kind == "date" else " (HH:MM)"
             ttk.Label(panel, text=label).grid(row=row_index, column=0, sticky="w", padx=(0, 14))
-            value = record[field.name] if record is not None else None
+            value = record.get(field.name) if record is not None else None
             variable = tk.StringVar(self.window, value=display_value(value))
             if field.name in references:
                 labels = REFERENCES[field.name][1]
@@ -256,11 +258,15 @@ class RecordForm:
                     f"{item[field.name]}  |  " + " / ".join(str(item[label]) for label in labels): item[field.name]
                     for item in references[field.name]
                 }
+                if field.optional:
+                    options = {"(None)": None, **options}
                 variable.set(next((label for label, key in options.items() if key == value), ""))
                 self.options[field.name] = options
                 widget = ttk.Combobox(panel, textvariable=variable, values=list(options), state="readonly")
             elif field.choices:
                 widget = ttk.Combobox(panel, textvariable=variable, values=field.choices, state="readonly")
+            elif field.kind == "password":
+                widget = ttk.Entry(panel, textvariable=variable, show="*")
             else:
                 widget = ttk.Entry(panel, textvariable=variable, state="readonly" if locked else "normal")
             widget.grid(row=row_index, column=1, sticky="ew", pady=2)
@@ -275,6 +281,8 @@ class RecordForm:
             hint = "Enter a final grade only when the status is Completed."
         elif table.name == "Section":
             hint = "Section choices use existing courses, instructors, semesters and classrooms."
+        elif table.name == "UserAccount" and record is not None:
+            hint = "Leave the password blank to keep the existing password hash."
         if hint:
             ttk.Label(panel, text=hint, style="Muted.TLabel", wraplength=510).grid(
                 row=footer_row, columnspan=2, sticky="w", pady=(7, 0)
@@ -324,7 +332,7 @@ class RecordForm:
                 database.insert_record(self.table, values)
                 notice = "Record added."
             else:
-                changes = {name: value for name, value in values.items() if value != self.record[name]}
+                changes = {name: value for name, value in values.items() if value != self.record.get(name)}
                 if not changes:
                     self.feedback.set("No changes to save.")
                     return

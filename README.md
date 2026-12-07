@@ -4,7 +4,7 @@ CampusDB is a Python desktop app for the university database in *CampusDB Final 
 
 ## Web demo
 
-The `docs/` folder contains a browser demo for phones and computers. It supports viewing, searching, inserting, and updating records in all six tables using sample data. Changes stay in the current browser. The Windows application is the version that connects to your local MySQL database.
+The `docs/` folder contains a browser demo for phones and computers. It supports viewing, searching, inserting, and updating records in all nine tables using sample data. Changes stay in the current browser. The demo manages sample account roles and relationships without collecting passwords. The Windows application connects to your local MySQL database.
 
 ## Run on Windows 11
 
@@ -19,7 +19,7 @@ The `docs/` folder contains a browser demo for phones and computers. It supports
    notepad .env
    ```
 
-4. In `.env`, set `DB_USER` and `DB_PASSWORD` to your MySQL credentials. Adjust `DB_HOST`, `DB_PORT`, and `DB_NAME` if needed. Copy the database name exactly as your server reports it. Use a MySQL account with `SELECT`, `INSERT`, and `UPDATE` on the six editable tables and `SELECT` on `Semester` and `Classroom`.
+4. In `.env`, set `DB_USER` and `DB_PASSWORD` to your MySQL credentials. Adjust `DB_HOST`, `DB_PORT`, and `DB_NAME` if needed. Copy the database name exactly as your server reports it. Use a MySQL account with `SELECT`, `INSERT`, and `UPDATE` on the nine editable tables.
 5. Save `.env` and launch:
 
    ```powershell
@@ -30,11 +30,13 @@ The `docs/` folder contains a browser demo for phones and computers. It supports
 
 ## Demonstrate the interface bonus
 
-- **View and discover records.** Open any of the six tables in the sidebar. Enter part of a name, email, date, status, code, or ID and click **Find** or press Enter. The app searches the displayed columns for that text. Use **Clear** to show all records and **Previous** or **Next** to page through large results.
+- **View and discover records.** Open any of the nine tables in the sidebar. Enter part of a name, email, date, status, code, or ID and click **Find** or press Enter. The app searches the displayed columns for that text. Use **Clear** to show all records and **Previous** or **Next** to page through large results.
 - **Insert.** Open Departments, click **Add record**, and enter an unused department ID, a unique name, and an optional office location. Click **Save record**, then search for the name to show the saved row.
 - **Update.** Select the new department and click **Edit selected**, or double-click the row. Change the office location, save, and refresh to confirm that the change is stored.
 
 The report defines the primary keys as manually assigned integers. Enter an unused ID for an insert. The editor keeps the primary key fixed during updates. Use the dropdowns to select existing foreign-key records. Enter dates as `YYYY-MM-DD` and times in 24-hour `HH:MM` or `HH:MM:SS` format. A blank office location or final grade is saved as SQL `NULL`. A completed enrollment requires a grade from 0 to 100. Active and dropped enrollments require a blank grade.
+
+The User Accounts table shows usernames, roles, and the linked student or instructor. Administrators have neither link. New desktop account passwords are stored as salted PBKDF2 hashes. Leave the password field empty when editing an account to preserve its existing hash. User Accounts is a records editor with no application sign-in screen.
 
 ## Project files
 

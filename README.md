@@ -2,6 +2,10 @@
 
 CampusDB is a Python desktop app for the university database in *CampusDB Final Report*. It uses Tkinter and ttk for the interface and MySQL Connector/Python to access the existing database.
 
+## Web demo
+
+The `docs/` folder contains a browser demo for phones and computers. It supports viewing, searching, inserting, and updating records in all six tables using sample data. Changes stay in the current browser. The Windows application is the version that connects to your local MySQL database.
+
 ## Run on Windows 11
 
 1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/windows/) with **Tcl/Tk and IDLE** selected. Use the `py` launcher.

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Try the CampusDB university database interface with sample records.">
+  <title>CampusDB · Web Demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">C</span>CampusDB</div>
+      <nav id="navigation" aria-label="Tables"></nav>
+      <a class="source" href="https://github.com/aahmad88ahmad-bit/CampusDB-interface">View GitHub repository</a>
+    </aside>
+    <main>
+      <header class="page-header">
+        <div>
+          <h1 id="table-title">Students</h1>
+          <p id="subtitle">View and manage student records.</p>
+        </div>
+        <button type="button" class="primary" id="add-record">Add record</button>
+      </header>
+      <div class="demo-note"><strong>Web demo</strong><span>Sample data. Changes are saved in this browser.</span></div>
+      <section class="records" aria-labelledby="table-title">
+        <form id="search-form" class="toolbar">
+          <label for="search">Search records</label>
+          <input type="search" id="search" placeholder="Search any column">
+          <button id="clear-search" type="button">Clear</button>
+        </form>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Search results">
+          <table>
+            <thead id="column-headings"></thead>
+            <tbody id="record-rows"></tbody>
+          </table>
+        </div>
+        <footer id="record-count" aria-live="polite"></footer>
+      </section>
+      <p id="notice" role="status"></p>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form">
+      <header class="editor-header">
+        <h2 id="editor-title"></h2>
+        <p>Fields marked * are required.</p>
+      </header>
+      <div class="fields" id="fields"></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <footer class="editor-actions">
+        <button type="button" id="cancel-edit">Cancel</button>
+        <button type="submit" class="primary">Save record</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
